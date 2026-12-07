@@ -24,7 +24,7 @@ BingSpotAny seamlessly fetches and applies beautiful daily wallpapers from provi
 
 BingSpotAny is actively developed and tested to ensure stability across various systems, including:
 * **Windows:** Windows 10 (Build 10.0.19041) and later.
-* **Linux:** CachyOS, actively tested on XFCE 4.20 desktop environment.
+* **Linux:** CachyOS, actively tested on XFCE 4.20 and KDE Plasma 6.8.4 desktop environments.
 * **macOS:** Universal compatibility.
 
 ### 🐧 Universal Linux Support (Desktop Environment Agnostic)
