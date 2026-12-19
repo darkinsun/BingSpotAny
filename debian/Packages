@@ -1,0 +1,15 @@
+Package: bingspotany
+Version: 1.1.11-1
+Architecture: amd64
+Maintainer: darkinsun <42946064+darkinsun@users.noreply.github.com>
+Installed-Size: 99863
+Filename: ./bingspotany_1.1.11-1_amd64.deb
+Size: 45640230
+MD5sum: a4dc4fadce5f4c816f508376e4bc8c08
+SHA1: 05ef189d4658d4f586cb69ee05835b83d10fe2dc
+SHA256: 38c6c84a66ed02a96e0d283f8b47608042e2e7aa6104c55f9e09ed3cd209094d
+Section: utils
+Priority: optional
+Homepage: https://github.com/darkinsun/BingSpotAny
+Description: A modern, cross-platform daily wallpaper manager fetching from Bing and Spotlight
+

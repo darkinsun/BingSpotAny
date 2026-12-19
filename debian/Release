@@ -1,0 +1,19 @@
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Sat, 19 Dec 2026 17:00:51 +0000
+Label: BingSpotAny
+Origin: BingSpotAny
+Suite: stable
+MD5Sum:
+ 141ac5359a3be41672a55030b5e4603d              549 Packages
+ fdec3a634e916ea839be0bd339bee331              413 Packages.gz
+SHA1:
+ 04ae53d56d62dacca0394adf7785e84f3d7216e7              549 Packages
+ 82bb38928c4f85e20933e47941d81e18b54919ee              413 Packages.gz
+SHA256:
+ cf0b8820a2a4170b12166e2a6767c0cd3ac2d216fd99f02e7b3c182a19ea1c73              549 Packages
+ 888ea9df19a8c8a4a82c6c73b433703c0cf8ae4161c1e8ac0c222af671250592              413 Packages.gz
+SHA512:
+ edeaafe30826858bca802c32eee944180422ac8e213c549444be4dbc76f8b8f3532ef8f9788f4c171da2d712872b6dc3fb7f2cbb48c839cc2a8a7cc548bf5c61              549 Packages
+ 13a667f34219b7f39351fe3014c61ae85b5c5b3ce7c60103fc14577df69f3a223480adbaba49ff4bdd3a1731152de5ad25bd95d06f06ac7dcf4e6c51b23a0f58              413 Packages.gz
