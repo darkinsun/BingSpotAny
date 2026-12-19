@@ -14,11 +14,16 @@
  * with this program.  If not, see <http://www.gnu.org/licenses/>.
  * END LICENSE
  */
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using System.Diagnostics;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using Avalonia.Input.Platform;
 
 namespace BingSpotAny
 {
@@ -42,9 +47,26 @@ namespace BingSpotAny
 
         // Expose global version to the UI
         public string VersionText => $"Version {App.AppVersion}";
+        private string _copyButtonText = "Copy System Info";
+        public string CopyButtonText
+        {
+            get => _copyButtonText;
+            set
+            {
+                if (_copyButtonText != value)
+                {
+                    _copyButtonText = value;
+                    OnPropertyChanged(nameof(CopyButtonText));
+                }
+            }
+        }
+
+        public string SystemInfoText { get; }
+        private bool _isCopyFeedbackActive;
         private string _updateUrl = string.Empty;
         public AboutWindow()
         {
+            SystemInfoText = BuildSystemInfoMarkdown();
             InitializeComponent();
             DataContext = this; // Bind UI to this code-behind class
             
@@ -104,6 +126,34 @@ namespace BingSpotAny
             string donateUrl = "https://github.com/darkinsun/BingSpotAny/blob/main/DONATE.md"; 
             OpenUrl(donateUrl);
         }
+
+        private void ReportBug_Click(object? sender, RoutedEventArgs e)
+        {
+            OpenUrl("https://github.com/darkinsun/BingSpotAny/issues/new/choose");
+        }
+
+        private async void CopySystemInfo_Click(object? sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (this.Clipboard is null) return;
+
+                await this.Clipboard.SetTextAsync(SystemInfoText);
+
+                if (_isCopyFeedbackActive) return;
+                _isCopyFeedbackActive = true;
+                CopyButtonText = "Copied!";
+                await Task.Delay(1500);
+                CopyButtonText = "Copy System Info";
+                _isCopyFeedbackActive = false;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ABOUT] Failed to copy system info: {ex.Message}");
+                _isCopyFeedbackActive = false;
+                CopyButtonText = "Copy System Info";
+            }
+        }
         
         private void OpenUrl(string url)
         {
@@ -121,5 +171,57 @@ namespace BingSpotAny
                 Debug.WriteLine($"[ABOUT] Failed to open link: {ex.Message}");
             }
         }
+private static string BuildSystemInfoMarkdown()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("**System Information:**");
+            sb.AppendLine($"- OS: {GetOsDescription()} ({RuntimeInformation.OSArchitecture})");
+
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                sb.AppendLine($"- Desktop Environment / Window Manager (If Linux): {GetLinuxDesktopInfo()}");
+            }
+
+            sb.AppendLine($"- .NET Version: {RuntimeInformation.FrameworkDescription}");
+            sb.AppendLine($"- Application Version: v{App.AppVersion} (Scripts: v{App.ScriptVersion})");
+
+            return sb.ToString().TrimEnd();
+        }
+
+        private static string GetOsDescription()
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                try
+                {
+                    const string osReleasePath = "/etc/os-release";
+                    if (File.Exists(osReleasePath))
+                    {
+                        foreach (var line in File.ReadLines(osReleasePath))
+                        {
+                            if (line.StartsWith("PRETTY_NAME=", StringComparison.Ordinal))
+                            {
+                                return line["PRETTY_NAME=".Length..].Trim().Trim('"');
+                            }
+                        }
+                    }
+                }
+                catch { /* Fallback below */ }
+            }
+
+            return RuntimeInformation.OSDescription.Trim();
+        }
+
+        private static string GetLinuxDesktopInfo()
+        {
+            string de = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")
+                        ?? Environment.GetEnvironmentVariable("DESKTOP_SESSION")
+                        ?? "Unknown";
+
+            string session = Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? string.Empty;
+
+            return string.IsNullOrWhiteSpace(session) ? de : $"{de} ({session})";
+        }
+
     }
 }

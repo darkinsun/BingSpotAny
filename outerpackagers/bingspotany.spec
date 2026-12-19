@@ -1,5 +1,5 @@
 Name:           bingspotany-bin
-Version:        1.1.10
+Version:        1.1.11
 Release:        1%{?dist}
 Summary:        A modern, cross-platform daily wallpaper manager
 License:        GPLv3
@@ -55,8 +55,10 @@ EOF
 /usr/share/applications/bingspotany.desktop
 
 %changelog
-* Mon Nov 23 2026 darkinsun <42946064+darkinsun@users.noreply.github.com> - 1.1.10-1
-- Update Avalonia UI to 12.2.0
-- Invoke Linux wallpaper scripts with bash instead of /bin/sh to fix dash compatibility
-- Update COSMIC 1.11 wallpaper handling (Dark/Light themes and ThemeBundle support)
-- Bump bundled ScriptVersion to 1.1.2 and add bash re-exec guard
+* Sat Dec 19 2026 darkinsun <42946064+darkinsun@users.noreply.github.com> - 1.1.11-1
+- Update Avalonia UI to 12.2.2
+- Add System Information display, Copy System Info, and Report a Bug buttons to About window
+- Add Niri, Noctalia Shell, and Cutefish OS support to Linux wallpaper script
+- Fix XFCE backdrop flashing and improve multi-monitor / new monitor property handling
+- Refine COSMIC 1.11+ handling to avoid modifying unrelated ThemeBundle configs
+- Refactor set_wallpaper.sh desktop dispatch to case statement and bump ScriptVersion to 1.1.3

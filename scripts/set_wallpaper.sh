@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 [ -z "$BASH_VERSION" ] && exec bash "$0" "$@"
-# ScriptVersion: 1.1.2
+# ScriptVersion: 1.1.3
 # ==============================================================================
 # ACKNOWLEDGEMENT:
 # This script contains modified code originally adapted from the Variety project.
@@ -62,22 +62,25 @@ SCRIPT_PATH="$(readlink -f "$0")"
 detect_desktop() {
     if [ -n "$XDG_CURRENT_DESKTOP" ]; then
         case "${XDG_CURRENT_DESKTOP,,}" in
-        *"gnome"*) echo "gnome" ;;
-        *"unity"*) echo "unity" ;;
         *"budgie"*) echo "budgie" ;;
+        *"cinnamon"*) echo "cinnamon" ;;
+        *"cosmic"*) echo "cosmic" ;;
+        *"cutefish"*) echo "cutefish" ;;
+        *"deepin"*) echo "deepin" ;;
+        *"enlightenment"* | *"moksha"*) echo "enlightenment" ;;
+        *"fluxbox"*) echo "fluxbox" ;;
+        *"gnome"*) echo "gnome" ;;
+        *"hyprland"*) echo "hyprland" ;;
         *"kde"*) echo "kde" ;;
-        *"xfce"*) echo "xfce" ;;
+        *"lingmo"*) echo "lingmo" ;;
         *"lxde"*) echo "lxde" ;;
         *"lxqt"*) echo "lxqt" ;;
         *"mate"*) echo "mate" ;;
-        *"cinnamon"*) echo "cinnamon" ;;
-        *"lingmo"*) echo "lingmo" ;;
-        *"deepin"*) echo "deepin" ;;
-        *"trinity"*) echo "trinity" ;;
-        *"fluxbox"*) echo "fluxbox" ;;
+        *"niri"*) echo "niri" ;;
         *"sway"*) echo "sway" ;;
-        *"hyprland"*) echo "hyprland" ;;
-        *"enlightenment"* | *"moksha"*) echo "enlightenment" ;;
+        *"trinity"*) echo "trinity" ;;
+        *"unity"*) echo "unity" ;;
+        *"xfce"*) echo "xfce" ;;
         *) echo "$XDG_CURRENT_DESKTOP" | tr '[:upper:]' '[:lower:]' ;;
         esac
         return
@@ -90,7 +93,9 @@ detect_desktop() {
 }
 
 wlroots_set() {
-    if pgrep wpaperd --quiet; then
+    if pgrep -x noctalia >/dev/null 2>&1; then
+        noctalia msg wallpaper-set "$WP"
+    elif pgrep wpaperd --quiet; then
         wpaperctl set "$WP"
     elif pgrep awww-daemon --quiet; then
         awww img "$WP"
@@ -114,7 +119,8 @@ wlroots_set() {
 
 DE=$(detect_desktop)
 
-if [ "$DE" == "enlightenment" ]; then
+case "$DE" in
+enlightenment)
     # Enlightenment
     # Needs Modules/System/DBus Extension loaded to work
     OUTPUT_DIR="$HOME/.e/e/backgrounds"
@@ -196,8 +202,9 @@ if [ "$DE" == "enlightenment" ]; then
         find "$OUTPUT_DIR" -name "variety_wallpaper*.*" | grep -v "$OFILE.edj" | xargs rm
     fi
     echo "$OFILE.edj" > "$LAST_WALLPAPER_FILE"
-
-elif [ "$DE" == "kde" ]; then
+	;;
+	
+	kde)
     plasma_qdbus_script="
         let supportedPlugins = Array('org.kde.image', 'a2n.blur');
         let unsupportedPlugins = [];
@@ -227,8 +234,9 @@ elif [ "$DE" == "kde" ]; then
             See https://git.io/vprpM for more information." --icon variety 10
     fi
     exit "$dbus_exitcode"
-
-elif [ "$DE" == "gnome" ] || [ "$DE" == "unity" ] || [ "$DE" == "budgie" ]; then
+	;;
+	
+	gnome | unity | budgie)
     # Gnome 3, Unity
     gsettings set org.gnome.desktop.background picture-uri "file://$WP" 2>/dev/null
     gsettings set org.gnome.desktop.background picture-uri-dark "file://$WP" 2>/dev/null
@@ -238,8 +246,9 @@ elif [ "$DE" == "gnome" ] || [ "$DE" == "unity" ] || [ "$DE" == "budgie" ]; then
     if [ "$(gsettings get org.gnome.desktop.background picture-options)" == "'none'" ]; then
         gsettings set org.gnome.desktop.background picture-options 'zoom'
     fi
-
-elif [ "$DE" == "deepin" ]; then
+	;;
+	
+	deepin)
     # Deepin
     if [ "$(gsettings list-schemas | grep -c com.deepin.wrap.gnome.desktop.background)" -ge 1 ]; then
         gsettings set com.deepin.wrap.gnome.desktop.background picture-uri "file://$WP"
@@ -250,76 +259,94 @@ elif [ "$DE" == "deepin" ]; then
             gsettings set com.deepin.wrap.gnome.desktop.background picture-options 'zoom'
         fi
     fi
-
-elif [ "$DE" == "xfce" ]; then
+	;;
+	
+	xfce)
     # XFCE
-    command -v xfconf-query >/dev/null 2>&1
-    rc=$?
-    if [[ $rc = 0 ]]; then
-        # First, try existing properties
-        existing_props=$(xfconf-query -c xfce4-desktop -p /backdrop -l 2>/dev/null | grep -E -e "screen.*/monitor.*image-path$" -e "screen.*/monitor.*/last-image$")
+    if command -v xfconf-query >/dev/null 2>&1; then
+        all_props=$(xfconf-query -c xfce4-desktop -p /backdrop -l 2>/dev/null)
+        existing_props=$(printf '%s\n' "$all_props" | grep -E -e "screen.*/monitor.*image-path$" -e "screen.*/monitor.*/last-image$")
+        updated=0
 
-        if [ -n "$existing_props" ]; then
-            # Set wallpaper on existing properties
-            for i in $existing_props; do
-                xfconf-query -c xfce4-desktop -p "$i" -n -t string -s "" 2>/dev/null
-                xfconf-query -c xfce4-desktop -p "$i" -s "" 2>/dev/null
-                xfconf-query -c xfce4-desktop -p "$i" -s "$WP" 2>/dev/null
-            done
-        else
-            # No existing properties - create them for each connected monitor
-            # This handles fresh XFCE installs where backdrop properties don't exist yet
-            # See: https://github.com/varietywalls/variety/issues/164
-            if command -v xrandr >/dev/null 2>&1; then
-                for monitor in $(xrandr --query | grep " connected" | cut -d' ' -f1); do
-                    prop="/backdrop/screen0/monitor${monitor}/workspace0/last-image"
-                    style_prop="/backdrop/screen0/monitor${monitor}/workspace0/image-style"
-                    # Create and set the wallpaper property
-                    xfconf-query -c xfce4-desktop -p "$prop" -n -t string -s "$WP" 2>/dev/null
-                    # Set image style to 5 (zoomed) if not already set
-                    xfconf-query -c xfce4-desktop -p "$style_prop" -n -t int -s 5 2>/dev/null
-                done
-            else
-                # Fallback: try common property path with --create flag
-                #xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor0/workspace0/last-image" -n -t string -s "$WP" 2>/dev/null
-				for monitor in $(xfconf-query -c xfce4-desktop -p /backdrop -l 2>/dev/null | grep "workspace0$" | cut -d'/' -f4); do
-					if [ -n "$monitor" ]; then
-					    xfconf-query -c xfce4-desktop -p "/backdrop/screen0/${monitor}/workspace0/last-image" -n -t string -s "$WP" 2>/dev/null
-						xfconf-query -c xfce4-desktop -p "/backdrop/screen0/${monitor}/workspace0/image-style" -n -t int -s 5 2>/dev/null
-				   fi
-				done
+        # 1. Update all existing last-image / image-path properties without blanking (prevents flashing, #882)
+        while IFS= read -r prop; do
+            [ -z "$prop" ] && continue
+            xfconf-query -c xfce4-desktop -p "$prop" -n -t string -s "$WP" 2>/dev/null
+            updated=1
+        done <<< "$existing_props"
 
-			fi
+        # 2. Ensure every monitor/workspace branch already in xfconf has last-image & image-style (#846)
+        workspace_paths=$(printf '%s\n' "$all_props" | grep -oE "^/backdrop/screen[0-9]+/monitor[^/]+/workspace[0-9]+" | sort -u)
+        while IFS= read -r ws; do
+            [ -z "$ws" ] && continue
+            if ! printf '%s\n' "$existing_props" | grep -Fxq "${ws}/last-image"; then
+                xfconf-query -c xfce4-desktop -p "${ws}/last-image" -n -t string -s "$WP" 2>/dev/null
+                updated=1
+            fi
+            if ! printf '%s\n' "$all_props" | grep -Fxq "${ws}/image-style"; then
+                xfconf-query -c xfce4-desktop -p "${ws}/image-style" -n -t int -s 5 2>/dev/null
+            fi
+        done <<< "$workspace_paths"
+
+        # 3. Handle newly plugged-in monitors not yet registered in xfconf (via xrandr)
+        if command -v xrandr >/dev/null 2>&1; then
+            connected_monitors=$(xrandr --query 2>/dev/null | awk '/ connected/{print $1}')
+            while IFS= read -r monitor; do
+                [ -z "$monitor" ] && continue
+                ws="/backdrop/screen0/monitor${monitor}/workspace0"
+                if ! printf '%s\n' "$existing_props" | grep -Fxq "${ws}/last-image" && \
+                   ! printf '%s\n' "$workspace_paths" | grep -Fxq "$ws"; then
+                    xfconf-query -c xfce4-desktop -p "${ws}/last-image" -n -t string -s "$WP" 2>/dev/null
+                    if ! printf '%s\n' "$all_props" | grep -Fxq "${ws}/image-style"; then
+                        xfconf-query -c xfce4-desktop -p "${ws}/image-style" -n -t int -s 5 2>/dev/null
+                    fi
+                    updated=1
+                fi
+            done <<< "$connected_monitors"
+        fi
+
+        # 4. Final fallback if xfconf was empty and xrandr was unavailable or returned nothing
+        if [ "$updated" -eq 0 ]; then
+            xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor0/workspace0/last-image" -n -t string -s "$WP" 2>/dev/null
+            xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor0/workspace0/image-style" -n -t int -s 5 2>/dev/null
         fi
     fi
-
-elif [ "$DE" == "lingmo" ]; then
+    ;;
+	
+	lingmo)
     # Lingmo OS
     qdbus com.lingmo.Settings /Theme com.lingmo.Theme.setWallpaper "$WP" 2>/dev/null
-
-elif [ "$DE" == "lxde" ]; then
+	
+	;;
+	
+	lxde)
     # LXDE/PCmanFM
     pcmanfm --set-wallpaper "$WP" 2>/dev/null
-
-elif [ "$DE" == "lxqt" ]; then
+	;;
+	
+	lxqt)
     # LXQt/PCmanFM-qt
     pcmanfm-qt --set-wallpaper "$WP" 2>/dev/null
-
-elif [ "$DE" == "fluxbox" ]; then
+	
+	;;
+	
+	fluxbox)
     # Fluxbox
     fbsetbg "$WP" 2>/dev/null
     ## fix ~/.fluxbox/lastwallpaper to using latest wallpaper when relogin fluxbox
     mkdir -p ~/.fluxbox
     echo '$''full ''$'"full|$WP||:0.0" >~/.fluxbox/lastwallpaper
-
-elif [ "$DE" == "sway" ]; then
+	;;
+	
+	sway)
     # If wallpaper changing tool is available, use it as prevents system freeze.
     # See https://github.com/swaywm/sway/issues/5606
     if ! wlroots_set; then
         swaymsg output "*" bg "$WP" fill 2>/dev/null
     fi
-
-elif [ "$DE" == "hyprland" ]; then
+	;;
+	
+	hyprland)
     # Detect wallpaper changing program
     if ! wlroots_set; then
         if pgrep hyprpaper --quiet; then
@@ -338,13 +365,18 @@ elif [ "$DE" == "hyprland" ]; then
             hyprctl notify 3 10000 0 "Variety could not detect a program to change the background"
         fi
     fi
-
-elif [ "$DE" == "trinity" ]; then
+	
+	;;
+	niri)
+    wlroots_set
+    ;;
+	trinity)
     # trinity
     # The 4 refers to display mode 4; valid ones are 1-8
     dcop kdesktop KBackgroundIface setWallpaper "$WP" 4 2>/dev/null
-
-elif [ "$DE" == "mate" ]; then
+	;;
+	
+	mate)
     # MATE after 1.6
     gsettings set org.mate.background picture-filename "$WP" 2>/dev/null
     if [ "$(gsettings get org.mate.desktop.background picture-options 2>/dev/null)" == "'none'" ]; then
@@ -353,8 +385,9 @@ elif [ "$DE" == "mate" ]; then
     if [[ "$4" =~ ^(wallpaper|centered|scaled|stretched|zoom|spanned)$ ]]; then
         gsettings set org.mate.desktop.background picture-options "$4"
     fi
-
-elif [ "$DE" == "cinnamon" ]; then
+	;;
+	
+	cinnamon)
     # Cinnamon after 2.0
     gsettings set org.cinnamon.desktop.background picture-uri "file://$WP" 2>/dev/null
     if [ "$(gsettings get org.cinnamon.desktop.background picture-options 2>/dev/null)" == "'none'" ]; then
@@ -363,28 +396,42 @@ elif [ "$DE" == "cinnamon" ]; then
     if [[ "$4" =~ ^(wallpaper|centered|scaled|stretched|zoom|spanned)$ ]]; then
         gsettings set org.cinnamon.desktop.background picture-options "$4"
     fi
-
-elif [ "$DE" == "awesome" ]; then
+	;;
+	
+	awesome)
     # Awesome Window Manager
     # Be sure to start variety when you start awesome, such as by adding it to ~/.xinitrc
     # NOTE: This config will change the wallpaper after your current awesome theme sets it.
     # As such, the theme's wallpaper will briefly appear before being replaced with Variety's wallpaper.
     echo "for s in screen do require(\"gears\").wallpaper.maximized(\"$1\", s) end" | awesome-client
-
-elif [[ "${XDG_CURRENT_DESKTOP,,}" == *cosmic* ]]; then
-    # Update legacy, Dark/Light, and ThemeBundle configs (including per-monitor files),
+	;;
+	
+	cosmic)
+    # Update legacy as well as dark and light configs for all monitors,
     # skipping v1/base to preserve theme defaults. Do not restart cosmic-bg.
     COSMIC_CFG="$HOME/.config/cosmic"
     for f in \
-        "$COSMIC_CFG"/com.system76.CosmicBackground*/v1/* \
-        "$COSMIC_CFG"/com.system76.CosmicThemeBundle.*.Background/v1/*; do
+        "$COSMIC_CFG"/com.system76.CosmicBackground*/v1/*; do
         [[ -f "$f" && "${f##*/}" != "base" ]] && grep -q 'source:' "$f" || continue
         sed -r --in-place \
             -e 's,source: (Path|Color)\(.+\),source: Path("'"$WP"'"),' \
             "$f"
     done
-
-else
+    ;;
+	
+	cutefish)
+    # Cutefish OS
+    # Uses the session D-Bus Appearance service (org.cutefish.Services) to set the wallpaper.
+    if command -v dbus-send >/dev/null 2>&1; then
+        dbus-send --session --type=method_call \
+            --dest=org.cutefish.Services \
+            /org/cutefish/Services/Appearance \
+            org.cutefish.Services.Appearance.setWallpaper \
+            string:"$WP" 2>/dev/null
+    fi
+    ;;
+	
+	*)
     # For simple WMs, use either feh or nitrogen
     # TODO: These should take the scaling parameter $4 into account and use other options than --bg-fill
     if command -v "feh" >/dev/null 2>&1; then
@@ -392,6 +439,8 @@ else
     elif command -v "nitrogen" >/dev/null 2>&1; then
         nitrogen --set-zoom-fill --save "$WP" 2>/dev/null
     fi
-fi
+	;;
+	
+esac
 
 exit 0

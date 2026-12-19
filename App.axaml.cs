@@ -30,10 +30,10 @@ namespace BingSpotAny
     public partial class App : Application
     {
         // Global Application Version Variable
-        public const string AppVersion = "1.1.10";
+        public const string AppVersion = "1.1.11";
 
         // Global Script Version Variable
-        public const string ScriptVersion = "1.1.2";
+        public const string ScriptVersion = "1.1.3";
         private System.Timers.Timer? _autoChangeTimer;
 
         public override void Initialize()
